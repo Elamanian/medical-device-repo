@@ -8,11 +8,10 @@ function Orders() {
     equipment_name: "",
     quantity: "",
     total_price: "",
-    equipment_id: "", // optional
+    equipment_id: "",
   });
   const [editId, setEditId] = useState(null);
 
-  // Fetch all orders
   const fetchOrders = () => {
     fetch("http://localhost:5000/orders")
       .then((res) => res.json())
@@ -24,12 +23,9 @@ function Orders() {
     fetchOrders();
   }, []);
 
-  // Handle input
-  const handleChange = (e) => {
+  const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
 
-  // Add or update
   const handleSubmit = (e) => {
     e.preventDefault();
     const method = editId ? "PUT" : "POST";
@@ -61,13 +57,6 @@ function Orders() {
       .catch((err) => console.error(err));
   };
 
-  const handleDelete = (id) => {
-    if (!window.confirm("Delete this order?")) return;
-    fetch(`http://localhost:5000/orders/${id}`, { method: "DELETE" })
-      .then((res) => res.json())
-      .then(() => setOrders(orders.filter((o) => o.id !== id)));
-  };
-
   const handleEdit = (order) => {
     setFormData({
       customer_name: order.customer_name,
@@ -78,6 +67,13 @@ function Orders() {
     });
     setEditId(order.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDelete = (id) => {
+    if (!window.confirm("Are you sure you want to delete this order?")) return;
+    fetch(`http://localhost:5000/orders/${id}`, { method: "DELETE" })
+      .then((res) => res.json())
+      .then(() => setOrders(orders.filter((o) => o.id !== id)));
   };
 
   return (
@@ -107,6 +103,7 @@ function Orders() {
           placeholder="Quantity"
           value={formData.quantity}
           onChange={handleChange}
+          required
         />
         <input
           type="number"
@@ -115,9 +112,9 @@ function Orders() {
           placeholder="Total Price"
           value={formData.total_price}
           onChange={handleChange}
+          required
         />
-
-        <button type="submit">{editId ? "Save Changes" : "Add Order"}</button>
+        <button type="submit">{editId ? "Update Order" : "Add Order"}</button>
       </form>
 
       <table className="orders-table">
@@ -126,7 +123,7 @@ function Orders() {
             <th>Customer</th>
             <th>Equipment</th>
             <th>Quantity</th>
-            <th>Total</th>
+            <th>Total Price</th>
             <th>Actions</th>
           </tr>
         </thead>

@@ -12,7 +12,7 @@ function Suppliers() {
   });
   const [editId, setEditId] = useState(null);
 
-  // Fetch suppliers from backend
+  // Fetch all suppliers
   const fetchSuppliers = () => {
     fetch("http://localhost:5000/suppliers")
       .then((res) => res.json())
@@ -24,92 +24,71 @@ function Suppliers() {
     fetchSuppliers();
   }, []);
 
-  // Handle input change
-  const handleChange = (e) => {
+  // Handle input
+  const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
 
   // Add or update supplier
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (editId) {
-      // Update supplier
-      fetch(`http://localhost:5000/suppliers/${editId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      })
-        .then((res) => res.json())
-        .then((updated) => {
-          setSuppliers(suppliers.map((s) => (s.id === editId ? updated : s)));
-          setFormData({
-            name: "",
-            contact: "",
-            email: "",
-            phone: "",
-            address: "",
-          });
-          setEditId(null);
-        })
-        .catch((err) => console.error(err));
-    } else {
-      // Add new supplier
-      fetch("http://localhost:5000/suppliers", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      })
-        .then((res) => res.json())
-        .then((newSupplier) => {
-          setSuppliers([...suppliers, newSupplier]);
-          setFormData({
-            name: "",
-            contact: "",
-            email: "",
-            phone: "",
-            address: "",
-          });
-        })
-        .catch((err) => console.error(err));
-    }
-  };
+    const method = editId ? "PUT" : "POST";
+    const url = editId
+      ? `http://localhost:5000/suppliers/${editId}`
+      : "http://localhost:5000/suppliers";
 
-  // Delete supplier
-  const handleDelete = (id) => {
-    if (!window.confirm("Are you sure you want to delete this supplier?"))
-      return;
-
-    fetch(`http://localhost:5000/suppliers/${id}`, { method: "DELETE" })
+    fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(formData),
+    })
       .then((res) => res.json())
-      .then(() => {
-        setSuppliers(suppliers.filter((s) => s.id !== id));
+      .then((data) => {
+        if (editId) {
+          setSuppliers(suppliers.map((s) => (s.id === editId ? data : s)));
+        } else {
+          setSuppliers([...suppliers, data]);
+        }
+        setFormData({
+          name: "",
+          contact: "",
+          email: "",
+          phone: "",
+          address: "",
+        });
+        setEditId(null);
       })
       .catch((err) => console.error(err));
   };
 
-  // Edit supplier
   const handleEdit = (supplier) => {
     setFormData({
       name: supplier.name,
-      contact: supplier.contact || "",
-      email: supplier.email || "",
-      phone: supplier.phone || "",
-      address: supplier.address || "",
+      contact: supplier.contact,
+      email: supplier.email,
+      phone: supplier.phone,
+      address: supplier.address,
     });
     setEditId(supplier.id);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleDelete = (id) => {
+    if (!window.confirm("Are you sure you want to delete this supplier?"))
+      return;
+    fetch(`http://localhost:5000/suppliers/${id}`, { method: "DELETE" })
+      .then((res) => res.json())
+      .then(() => setSuppliers(suppliers.filter((s) => s.id !== id)));
   };
 
   return (
     <div className="page-container">
       <h1>Suppliers</h1>
 
-      {/* Add/Edit Form */}
-      <form onSubmit={handleSubmit} className="supplier-form">
+      <form className="supplier-form" onSubmit={handleSubmit}>
         <input
           type="text"
           name="name"
-          placeholder="Name"
+          placeholder="Supplier Name"
           value={formData.name}
           onChange={handleChange}
           required
@@ -117,7 +96,7 @@ function Suppliers() {
         <input
           type="text"
           name="contact"
-          placeholder="Contact"
+          placeholder="Contact Person"
           value={formData.contact}
           onChange={handleChange}
         />
@@ -142,31 +121,43 @@ function Suppliers() {
           value={formData.address}
           onChange={handleChange}
         />
-        <button type="submit">
-          {editId ? "Save Changes" : "Add Supplier"}
-        </button>
+        <button type="submit">{editId ? "Update" : "Add Supplier"}</button>
       </form>
 
-      {/* Supplier Cards */}
-      <div className="supplier-cards">
-        {suppliers.map((s) => (
-          <div key={s.id} className="supplier-card">
-            <h3>{s.name}</h3>
-            <p>Contact: {s.contact || "N/A"}</p>
-            <p>Email: {s.email || "N/A"}</p>
-            <p>Phone: {s.phone || "N/A"}</p>
-            <p>Address: {s.address || "N/A"}</p>
-            <div className="card-actions">
-              <button className="edit-btn" onClick={() => handleEdit(s)}>
-                Edit
-              </button>
-              <button className="delete-btn" onClick={() => handleDelete(s.id)}>
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+      <table className="suppliers-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Contact</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Address</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {suppliers.map((s) => (
+            <tr key={s.id}>
+              <td>{s.name}</td>
+              <td>{s.contact}</td>
+              <td>{s.email}</td>
+              <td>{s.phone}</td>
+              <td>{s.address}</td>
+              <td>
+                <button className="edit-btn" onClick={() => handleEdit(s)}>
+                  Edit
+                </button>
+                <button
+                  className="delete-btn"
+                  onClick={() => handleDelete(s.id)}
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
