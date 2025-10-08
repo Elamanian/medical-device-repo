@@ -1,0 +1,31 @@
+/* Form Styling */
+.supplier-form, .order-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 30px;
+    justify-content: center;
+  }
+  
+  .supplier-form input, .order-form input {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    min-width: 180px;
+  }
+  
+  .supplier-form button, .order-form button {
+    padding: 10px 20px;
+    border: none;
+    background-color: #27ae60;
+    color: white;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background-color 0.3s;
+  }
+  
+  .supplier-form button:hover, .order-form button:hover {
+    background-color: #1e8449;
+  }
+  
