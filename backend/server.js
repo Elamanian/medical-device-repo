@@ -1,10 +1,17 @@
 const express = require("express");
 const mysql = require("mysql2");
 const cors = require("cors");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const bodyParser = require("body-parser");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+
+const JWT_SECRET =
+  "4b5fb6d668f8c206665f26412a17ae33dfa057f04ec0343828541834f22cfdcc19223d3361e5873dbf2ec211048508df21685a8013ece1fef40797821355d984";
 
 // ✅ MySQL connection (for XAMPP)
 const db = mysql.createConnection({
@@ -24,6 +31,43 @@ db.connect((err) => {
   }
 });
 
+app.post("/register", async (req, res) => {
+  const { name, email, password } = req.body;
+  if (!email || !password || !name)
+    return res.status(400).json({ error: "All fields required" });
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+  const sql = "INSERT INTO users (name, email, password) VALUES (?, ?, ?)";
+  db.query(sql, [name, email, hashedPassword], (err, result) => {
+    if (err) {
+      if (err.code === "ER_DUP_ENTRY")
+        return res.status(400).json({ error: "Email already exists" });
+      throw err;
+    }
+    res.json({ message: "User registered successfully" });
+  });
+});
+
+// Login route
+app.post("/login", (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password)
+    return res.status(400).json({ error: "All fields required" });
+
+  const sql = "SELECT * FROM users WHERE email = ?";
+  db.query(sql, [email], async (err, results) => {
+    if (err) throw err;
+    if (results.length === 0)
+      return res.status(400).json({ error: "User not found" });
+
+    const user = results[0];
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
+
+    const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: "1d" });
+    res.json({ message: "Login successful", token, user });
+  });
+});
 // Get all equipment
 app.get("/equipment", (req, res) => {
   db.query("SELECT * FROM equipment", (err, results) => {
