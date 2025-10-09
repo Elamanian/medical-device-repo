@@ -20,7 +20,7 @@ const data = [
 export default function Home() {
   return (
     <div className="home">
-      <h1>Welcome to Medical Equipment Importer Management System</h1>
+      <h1>Welcome to Medical Equipment Management System</h1>
       <p>
         Manage your medical equipment inventory, suppliers, and orders
         efficiently.

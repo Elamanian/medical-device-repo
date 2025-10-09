@@ -5,7 +5,20 @@
     padding: 20px 60px;
     background-color: #f9fbfc;
   }
-  
+  .navbar img{
+    height: 30px;
+    width: 30px;
+    margin-left: 10px;
+  }
+  .navbar img:hover{
+    cursor: pointer;
+    transform: scale(1.1);
+    transition: transform 0.2s;
+    color: #007bff;
+  }
+ .flex{
+  display: flex;
+ }
   .logo {
     font-weight: bold;
     font-size: 1.5rem;

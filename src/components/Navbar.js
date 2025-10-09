@@ -1,12 +1,14 @@
 import { Link } from "react-router-dom";
 import "./Navbar.css";
-
 export default function Navbar() {
   return (
     <nav className="navbar">
-      <Link to="/">
-        <h2 className="logo">MEIMS</h2>{" "}
-      </Link>
+      <div className="flex">
+        <h2 className="logo">MEIMS</h2>
+        <Link to="/">
+          <img src="/home.png" alt="Home" />
+        </Link>
+      </div>
 
       <ul className="nav-links">
         <li>
