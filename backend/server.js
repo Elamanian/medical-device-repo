@@ -1,247 +1,199 @@
+// server.js
 const express = require("express");
-const mysql = require("mysql2");
 const cors = require("cors");
-const bcrypt = require("bcryptjs");
-const jwt = require("jsonwebtoken");
-const bodyParser = require("body-parser");
-
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use(bodyParser.urlencoded({ extended: true }));
 
-const JWT_SECRET =
-  "4b5fb6d668f8c206665f26412a17ae33dfa057f04ec0343828541834f22cfdcc19223d3361e5873dbf2ec211048508df21685a8013ece1fef40797821355d984";
+// ====================
+// Dummy Inventory Data (10 items)
+// ====================
+let inventory = [
+  { id: 1, name: "Stethoscope", quantity: 5, location: "Storage A" },
+  { id: 2, name: "Thermometer", quantity: 10, location: "Storage B" },
+  { id: 3, name: "Syringe", quantity: 50, location: "Storage C" },
+  { id: 4, name: "Blood Pressure Monitor", quantity: 8, location: "Storage A" },
+  { id: 5, name: "Gloves (Box)", quantity: 200, location: "Storage B" },
+  { id: 6, name: "Face Mask", quantity: 150, location: "Storage B" },
+  { id: 7, name: "Bandage Roll", quantity: 60, location: "Storage C" },
+  { id: 8, name: "Oxygen Cylinder", quantity: 4, location: "Storage A" },
+  { id: 9, name: "IV Drip Set", quantity: 30, location: "Storage C" },
+  { id: 10, name: "Surgical Cap", quantity: 100, location: "Storage B" },
+];
 
-// ✅ MySQL connection (for XAMPP)
-const db = mysql.createConnection({
-  host: "localhost",
-  user: "root", // default XAMPP username
-  password: "", // XAMPP root has no password by default
-  database: "kebele", // your database name
-  port: 3306, // XAMPP MySQL default port
+// ====================
+// Dummy Users Data (5 users)
+// ====================
+let users = [
+  { id: 1, name: "Dr. Alice", role: "Doctor" },
+  { id: 2, name: "Nurse Bob", role: "Nurse" },
+  { id: 3, name: "Admin Carol", role: "Administrator" },
+  { id: 4, name: "Technician Dave", role: "Technician" },
+  { id: 5, name: "Pharmacist Eve", role: "Pharmacist" },
+];
+
+// ====================
+// Dummy Transactions Data (10 transactions)
+// ====================
+let transactions = [
+  {
+    id: 1,
+    itemId: 1,
+    userId: 1,
+    quantity: 1,
+    type: "issue",
+    date: "2025-10-01",
+  },
+  {
+    id: 2,
+    itemId: 5,
+    userId: 2,
+    quantity: 20,
+    type: "issue",
+    date: "2025-10-02",
+  },
+  {
+    id: 3,
+    itemId: 3,
+    userId: 4,
+    quantity: 5,
+    type: "return",
+    date: "2025-10-03",
+  },
+  {
+    id: 4,
+    itemId: 2,
+    userId: 1,
+    quantity: 2,
+    type: "issue",
+    date: "2025-10-04",
+  },
+  {
+    id: 5,
+    itemId: 6,
+    userId: 3,
+    quantity: 50,
+    type: "issue",
+    date: "2025-10-05",
+  },
+  {
+    id: 6,
+    itemId: 8,
+    userId: 4,
+    quantity: 1,
+    type: "issue",
+    date: "2025-10-06",
+  },
+  {
+    id: 7,
+    itemId: 9,
+    userId: 5,
+    quantity: 10,
+    type: "return",
+    date: "2025-10-07",
+  },
+  {
+    id: 8,
+    itemId: 4,
+    userId: 2,
+    quantity: 1,
+    type: "issue",
+    date: "2025-10-08",
+  },
+  {
+    id: 9,
+    itemId: 10,
+    userId: 3,
+    quantity: 20,
+    type: "issue",
+    date: "2025-10-09",
+  },
+  {
+    id: 10,
+    itemId: 7,
+    userId: 5,
+    quantity: 10,
+    type: "return",
+    date: "2025-10-10",
+  },
+];
+
+// ====================
+// Routes
+// ====================
+
+// Inventory CRUD
+app.get("/items", (req, res) => res.json(inventory));
+app.get("/items/:id", (req, res) => {
+  const item = inventory.find((i) => i.id === parseInt(req.params.id));
+  if (!item) return res.status(404).json({ message: "Item not found" });
+  res.json(item);
+});
+app.post("/items", (req, res) => {
+  const newItem = { id: inventory.length + 1, ...req.body };
+  inventory.push(newItem);
+  res.json(newItem);
+});
+app.put("/items/:id", (req, res) => {
+  const index = inventory.findIndex((i) => i.id === parseInt(req.params.id));
+  if (index === -1) return res.status(404).json({ message: "Item not found" });
+  inventory[index] = { ...inventory[index], ...req.body };
+  res.json(inventory[index]);
+});
+app.delete("/items/:id", (req, res) => {
+  inventory = inventory.filter((i) => i.id !== parseInt(req.params.id));
+  res.json({ message: "Item deleted successfully" });
 });
 
-// ✅ Test database connection
-db.connect((err) => {
-  if (err) {
-    console.error("❌ MySQL connection failed:", err.message);
-  } else {
-    console.log("✅ Connected to MySQL via XAMPP");
-  }
+// Users CRUD
+app.get("/users", (req, res) => res.json(users));
+app.get("/users/:id", (req, res) => {
+  const user = users.find((u) => u.id === parseInt(req.params.id));
+  if (!user) return res.status(404).json({ message: "User not found" });
+  res.json(user);
+});
+app.post("/users", (req, res) => {
+  const newUser = { id: users.length + 1, ...req.body };
+  users.push(newUser);
+  res.json(newUser);
+});
+app.put("/users/:id", (req, res) => {
+  const index = users.findIndex((u) => u.id === parseInt(req.params.id));
+  if (index === -1) return res.status(404).json({ message: "User not found" });
+  users[index] = { ...users[index], ...req.body };
+  res.json(users[index]);
+});
+app.delete("/users/:id", (req, res) => {
+  users = users.filter((u) => u.id !== parseInt(req.params.id));
+  res.json({ message: "User deleted successfully" });
 });
 
-app.post("/register", async (req, res) => {
-  const { name, email, password } = req.body;
-  if (!email || !password || !name)
-    return res.status(400).json({ error: "All fields required" });
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const sql = "INSERT INTO users (name, email, password) VALUES (?, ?, ?)";
-  db.query(sql, [name, email, hashedPassword], (err, result) => {
-    if (err) {
-      if (err.code === "ER_DUP_ENTRY")
-        return res.status(400).json({ error: "Email already exists" });
-      throw err;
-    }
-    res.json({ message: "User registered successfully" });
-  });
+// Transactions CRUD
+app.get("/transactions", (req, res) => res.json(transactions));
+app.get("/transactions/:id", (req, res) => {
+  const tx = transactions.find((t) => t.id === parseInt(req.params.id));
+  if (!tx) return res.status(404).json({ message: "Transaction not found" });
+  res.json(tx);
+});
+app.post("/transactions", (req, res) => {
+  const newTx = { id: transactions.length + 1, ...req.body };
+  transactions.push(newTx);
+  res.json(newTx);
+});
+app.put("/transactions/:id", (req, res) => {
+  const index = transactions.findIndex((t) => t.id === parseInt(req.params.id));
+  if (index === -1)
+    return res.status(404).json({ message: "Transaction not found" });
+  transactions[index] = { ...transactions[index], ...req.body };
+  res.json(transactions[index]);
+});
+app.delete("/transactions/:id", (req, res) => {
+  transactions = transactions.filter((t) => t.id !== parseInt(req.params.id));
+  res.json({ message: "Transaction deleted successfully" });
 });
 
-// Login route
-app.post("/login", (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password)
-    return res.status(400).json({ error: "All fields required" });
-
-  const sql = "SELECT * FROM users WHERE email = ?";
-  db.query(sql, [email], async (err, results) => {
-    if (err) throw err;
-    if (results.length === 0)
-      return res.status(400).json({ error: "User not found" });
-
-    const user = results[0];
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
-
-    const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: "1d" });
-    res.json({ message: "Login successful", token, user });
-  });
-});
-// Get all equipment
-app.get("/equipment", (req, res) => {
-  db.query("SELECT * FROM equipment", (err, results) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json(results);
-  });
-});
-
-// Add new equipment
-app.post("/equipment", (req, res) => {
-  const { name, quantity, price } = req.body;
-  if (!name || !quantity || !price)
-    return res.status(400).json({ error: "All fields required" });
-
-  const sql = "INSERT INTO equipment (name, quantity, price) VALUES (?, ?, ?)";
-  db.query(sql, [name, quantity, price], (err, result) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ id: result.insertId, name, quantity, price });
-  });
-});
-
-// Update equipment
-app.put("/equipment/:id", (req, res) => {
-  const { id } = req.params;
-  const { name, quantity, price } = req.body;
-  const sql =
-    "UPDATE equipment SET name = ?, quantity = ?, price = ? WHERE id = ?";
-  db.query(sql, [name, quantity, price, id], (err) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ id: Number(id), name, quantity, price });
-  });
-});
-
-// Delete equipment
-app.delete("/equipment/:id", (req, res) => {
-  db.query("DELETE FROM equipment WHERE id = ?", [req.params.id], (err) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ message: "Equipment deleted", id: Number(req.params.id) });
-  });
-});
-
-// ---------------- SUPPLIERS ROUTES ----------------
-
-// Get all suppliers
-app.get("/suppliers", (req, res) => {
-  db.query("SELECT * FROM suppliers", (err, results) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json(results);
-  });
-});
-
-// Add supplier
-app.post("/suppliers", (req, res) => {
-  const { name, contact, email, phone, address } = req.body;
-  const sql =
-    "INSERT INTO suppliers (name, contact, email, phone, address) VALUES (?, ?, ?, ?, ?)";
-  db.query(sql, [name, contact, email, phone, address], (err, result) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ id: result.insertId, name, contact, email, phone, address });
-  });
-});
-
-// Update supplier
-app.put("/suppliers/:id", (req, res) => {
-  const { id } = req.params;
-  const { name, contact, email, phone, address } = req.body;
-  const sql =
-    "UPDATE suppliers SET name = ?, contact = ?, email = ?, phone = ?, address = ? WHERE id = ?";
-  db.query(sql, [name, contact, email, phone, address, id], (err) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ id: Number(id), name, contact, email, phone, address });
-  });
-});
-
-// Delete supplier
-app.delete("/suppliers/:id", (req, res) => {
-  db.query("DELETE FROM suppliers WHERE id = ?", [req.params.id], (err) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ message: "Supplier deleted", id: Number(req.params.id) });
-  });
-});
-
-// ---------------- ORDERS ROUTES ----------------
-
-// Get all orders
-app.get("/orders", (req, res) => {
-  const sql = `
-    SELECT id, customer_name, equipment_name, quantity, total_price, equipment_id
-    FROM orders
-  `;
-  db.query(sql, (err, results) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json(results);
-  });
-});
-
-// Add new order
-app.post("/orders", (req, res) => {
-  const { customer_name, equipment_name, equipment_id, quantity, total_price } =
-    req.body;
-  if (!customer_name || !equipment_name || !quantity || !total_price)
-    return res.status(400).json({ error: "All fields required" });
-
-  const sql = `
-    INSERT INTO orders (customer_name, equipment_name, equipment_id, quantity, total_price)
-    VALUES (?, ?, ?, ?, ?)
-  `;
-  db.query(
-    sql,
-    [
-      customer_name,
-      equipment_name,
-      equipment_id || null,
-      quantity,
-      total_price,
-    ],
-    (err, result) => {
-      if (err) return res.status(500).json({ error: err.message });
-      res.json({
-        id: result.insertId,
-        customer_name,
-        equipment_name,
-        quantity,
-        total_price,
-        equipment_id,
-      });
-    }
-  );
-});
-
-// Update order
-app.put("/orders/:id", (req, res) => {
-  const { id } = req.params;
-  const { customer_name, equipment_name, equipment_id, quantity, total_price } =
-    req.body;
-
-  const sql = `
-    UPDATE orders
-    SET customer_name = ?, equipment_name = ?, equipment_id = ?, quantity = ?, total_price = ?
-    WHERE id = ?
-  `;
-  db.query(
-    sql,
-    [
-      customer_name,
-      equipment_name,
-      equipment_id || null,
-      quantity,
-      total_price,
-      id,
-    ],
-    (err) => {
-      if (err) return res.status(500).json({ error: err.message });
-      res.json({
-        id: Number(id),
-        customer_name,
-        equipment_name,
-        quantity,
-        total_price,
-        equipment_id,
-      });
-    }
-  );
-});
-
-// Delete order
-app.delete("/orders/:id", (req, res) => {
-  db.query("DELETE FROM orders WHERE id = ?", [req.params.id], (err) => {
-    if (err) return res.status(500).json({ error: err.message });
-    res.json({ message: "Order deleted", id: Number(req.params.id) });
-  });
-});
-
-// ✅ Start the backend server
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
-});
+// ====================
+// Start server
+// ====================
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
